@@ -1,33 +1,41 @@
 /*
-  DroneView design tokens.
-  Direction: a VFR sectional chart, not a dark cockpit. Cool chart paper,
-  navy ink, contour-blue rules, and sectional magenta reserved for things
-  that need attention (armed, warnings, the aircraft symbol).
+  DroneView, second take.
+  World: an airfield flight line. Slate shell, cool white work surfaces,
+  and international orange (windsocks, obstruction markings) reserved for
+  the vehicle itself: the drone's front arm, its flight path, and "Armed".
+  See /DESIGN.md for the reasoning.
 */
 :root {
-  --paper: #edf1ef;      /* chart paper */
-  --paper-deep: #e1e8e5; /* inset areas */
-  --ink: #1c2b39;        /* primary text, chart navy */
-  --ink-soft: #566878;   /* labels */
-  --contour: #a9bccb;    /* rules and dividers */
-  --airspace: #2e5e8e;   /* links, healthy-but-neutral */
-  --magenta: #a3216b;    /* attention: armed, low battery, lost link */
-  --terrain: #55753a;    /* healthy */
-  --sky: #cfe0ec;
-  --ground: #c9cda8;
+  --shell: #22313f;        /* header bar, committed shell color */
+  --shell-ink: #eef2f5;
+  --shell-ink-2: #a9b7c3;
+  --surface: #f2f4f5;      /* main ground */
+  --surface-2: #e8ecef;    /* rail / second neutral layer */
+  --panel: #ffffff;
+  --line: #d3dadf;
+  --ink: #1b2731;
+  --ink-2: #51606c;
+  --orange: #e2571e;       /* the vehicle */
+  --orange-ink: #b2400f;   /* orange text on light grounds (contrast) */
+  --ok: #2f8f6b;
+  --warn: #b7791f;
+  --bad: #c62828;
+  --bad-tint: #fbeaea;
+  --focus: #2b6cb0;
 
-  --font-ui: "Barlow", system-ui, sans-serif;
-  --font-display: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+  --font: "Public Sans", system-ui, sans-serif;
 
-  /* Type scale, ratio ~1.25 */
-  --step--1: 0.8rem;
-  --step-0: 1rem;
-  --step-1: 1.25rem;
-  --step-2: 1.563rem;
-  --step-5: clamp(3.5rem, 9vw, 6.5rem);
+  /* Fixed rem scale, ratio 1.2 */
+  --t-xs: 0.833rem;
+  --t-s: 1rem;
+  --t-m: 1.2rem;
+  --t-l: 1.44rem;
+  --t-xxl: 2.488rem;
 
-  --space: 1.5rem;
+  --radius: 6px;
+  --gap: 1rem;
   color-scheme: light;
+  accent-color: var(--orange);
 }
 
 *,
@@ -36,17 +44,19 @@
   box-sizing: border-box;
 }
 
-html {
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 100%;
-  line-height: 1.45;
-  -webkit-font-smoothing: antialiased;
+html,
+body,
+#root {
+  height: 100%;
 }
 
 body {
   margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 var(--t-s) / 1.45 var(--font);
+  font-variant-numeric: tabular-nums; /* numbers don't jitter as they update */
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
@@ -58,161 +68,314 @@ ul {
   margin: 0;
 }
 
+::selection {
+  background: #f6c6b1;
+  color: var(--ink);
+}
+
+* {
+  scrollbar-color: #b9c3ca transparent;
+  scrollbar-width: thin;
+}
+
 :focus-visible {
-  outline: 2px solid var(--airspace);
-  outline-offset: 3px;
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
-/* ---------- Layout ---------- */
+/* ---------- App frame ---------- */
 
-.shell {
-  max-width: 68rem;
-  margin: 0 auto;
-  padding: var(--space) var(--space) calc(var(--space) * 2);
+.app {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  height: 100dvh;
 }
 
-.topbar {
+.shell-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem 2rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--contour);
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.65rem 1.25rem;
+  background: var(--shell);
+  color: var(--shell-ink);
 }
 
 .wordmark {
-  font-family: var(--font-display);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--t-m);
   font-weight: 600;
-  font-size: var(--step-2);
   letter-spacing: -0.01em;
 }
 
-/* ---------- Link status ---------- */
+.wordmark-mark {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: var(--shell-ink);
+  stroke: var(--shell-ink);
+  stroke-width: 1.6;
+}
+.wordmark-mark .front {
+  fill: var(--orange);
+  stroke: var(--orange);
+}
+
+.flight-state {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.mode {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.chip {
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--shell-ink-2);
+  border-radius: 999px;
+  font-size: var(--t-xs);
+  color: var(--shell-ink-2);
+}
+.chip--armed {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #fff;
+  font-weight: 600;
+}
 
 .links {
   display: flex;
-  gap: 1.5rem;
+  gap: 1.25rem;
+  margin-left: auto;
   padding: 0;
   list-style: none;
-  font-size: var(--step--1);
-  color: var(--ink-soft);
+  font-size: var(--t-xs);
+  color: var(--shell-ink-2);
 }
 
 .link {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
 }
-
 .link strong {
+  color: var(--shell-ink);
   font-weight: 500;
-  color: var(--ink);
 }
 
-.link-dot {
+.dot {
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 50%;
-  background: var(--contour);
+  background: var(--shell-ink-2);
 }
-
-.link--ok .link-dot {
-  background: var(--terrain);
+.link--ok .dot {
+  background: #4fc08d;
 }
-.link--warn .link-dot {
-  background: var(--airspace);
+.link--warn .dot {
+  background: #e3a93c;
 }
-.link--bad .link-dot {
-  background: var(--magenta);
-}
-.link--bad strong {
-  color: var(--magenta);
+.link--bad .dot {
+  background: #ff6b6b;
 }
 
 .alert {
-  margin-top: 1rem;
-  padding: 0.6rem 0.9rem;
-  border-left: 3px solid var(--magenta);
-  background: var(--paper-deep);
-  color: var(--magenta);
-  font-weight: 500;
-}
-
-/* ---------- Primary flight state ---------- */
-
-.readout {
-  transition: opacity 0.3s ease;
-}
-
-.readout.is-stale {
-  opacity: 0.55;
-}
-
-.primary {
-  display: grid;
-  grid-template-columns: minmax(14rem, 22rem) 1fr;
-  gap: calc(var(--space) * 2);
-  align-items: center;
-  padding: calc(var(--space) * 1.5) 0;
-  border-bottom: 1px solid var(--contour);
-}
-
-.mode {
   display: flex;
-  align-items: baseline;
-  gap: 1rem;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: var(--step-1);
-  letter-spacing: 0.02em;
-}
-
-.armed {
-  font-family: var(--font-ui);
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 1.25rem;
+  background: var(--bad-tint);
+  border-bottom: 1px solid #f0c4c4;
+  color: var(--bad);
   font-weight: 500;
-  font-size: var(--step--1);
-  letter-spacing: 0;
-  color: var(--ink-soft);
+}
+.alert svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: var(--bad);
+}
+.alert .alert-glyph {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
 
-.armed--on {
-  color: var(--magenta);
+/* ---------- Workspace ---------- */
+
+.workspace {
+  grid-row: 3; /* stays in the stretchy row whether or not the alert is shown */
+  display: grid;
+  grid-template-columns: 1fr 22rem;
+  min-height: 0; /* lets children scroll instead of growing the page */
+}
+
+.viewport {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  transition: filter 200ms ease-out;
+}
+
+.viewport.is-stale canvas,
+.rail.is-stale .panel {
+  filter: saturate(0.2);
+  opacity: 0.7;
+}
+
+.toolbar {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 3px rgb(27 39 49 / 0.12);
+}
+
+.segmented button,
+.btn {
+  font: inherit;
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.segmented button {
+  padding: 0.35rem 0.75rem;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+}
+.segmented button:hover {
+  background: var(--surface-2);
+}
+.segmented button[aria-checked="true"] {
+  background: var(--shell);
+  color: var(--shell-ink);
+}
+
+.btn {
+  padding: 0.35rem 0.75rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 3px rgb(27 39 49 / 0.12);
+}
+.btn:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.btn:active:not(:disabled) {
+  background: var(--line);
+}
+.btn:disabled {
+  color: #97a3ac;
+  cursor: not-allowed;
+}
+
+.viewport-hint {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.6rem;
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+  pointer-events: none;
+}
+
+/* ---------- Rail ---------- */
+
+.rail {
+  overflow-y: auto;
+  background: var(--surface-2);
+  border-left: 1px solid var(--line);
+  padding: 0.75rem;
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem 1rem;
+  transition: opacity 200ms ease-out, filter 200ms ease-out;
+}
+
+.panel h2 {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 0.6rem;
 }
 
 .altitude {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 0.75rem;
-  margin-top: 0.25rem;
+  gap: 0.5rem;
 }
 
-/* The one loud element: altitude, set like a chart's spot elevation */
 .altitude-value {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: var(--step-5);
+  font-size: var(--t-xxl);
+  font-weight: 600;
   line-height: 1;
   letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
-.altitude-unit {
-  color: var(--ink-soft);
 }
 
 .climb {
-  margin-top: 0.5rem;
-  color: var(--airspace);
+  margin: 0.3rem 0 0.9rem;
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem 1rem;
+}
+
+.item dt {
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+
+.item dd {
+  font-size: var(--t-m);
   font-weight: 500;
 }
 
-.attitude-values {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
-  margin-top: 1.25rem;
+.unit {
+  margin-left: 0.2em;
+  font-size: var(--t-xs);
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.attitude-row {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  gap: 1rem;
+  align-items: center;
+}
+.attitude-row dl {
+  display: grid;
+  gap: 0.45rem;
 }
 
 /* ---------- Attitude indicator ---------- */
@@ -222,12 +385,11 @@ ul {
   height: auto;
   display: block;
 }
-
 .attitude .sky {
-  fill: var(--sky);
+  fill: #cfdde7;
 }
 .attitude .ground {
-  fill: var(--ground);
+  fill: #cdd3c0;
 }
 .attitude .horizon {
   stroke: var(--ink);
@@ -235,12 +397,11 @@ ul {
 }
 .attitude .ladder {
   stroke: var(--ink);
-  stroke-width: 1;
-  opacity: 0.6;
+  opacity: 0.55;
 }
 .attitude .ladder-label {
   fill: var(--ink);
-  font: 500 9px var(--font-ui);
+  font: 500 10px var(--font);
   opacity: 0.7;
 }
 .attitude .bezel {
@@ -257,154 +418,120 @@ ul {
 }
 .attitude .aircraft {
   fill: none;
-  stroke: var(--magenta);
-  stroke-width: 4;
+  stroke: var(--orange);
+  stroke-width: 5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .attitude .aircraft-dot {
-  fill: var(--magenta);
+  fill: var(--orange);
 }
-
-/* Smooth the 10 Hz updates so the horizon glides instead of stepping */
 .attitude-world,
 .roll-pointer {
-  transition: transform 0.1s linear;
+  transition: transform 100ms linear;
 }
 
-/* ---------- Secondary groups ---------- */
+/* ---------- Battery ---------- */
 
-.groups {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.battery-readout {
+  display: flex;
+  align-items: baseline;
 }
-
-.groups section {
-  padding: var(--space) var(--space) var(--space) 0;
-}
-
-.groups section + section {
-  padding-left: var(--space);
-  border-left: 1px solid var(--contour);
-}
-
-.groups h2 {
-  font-family: var(--font-display);
+.battery-pct {
+  font-size: var(--t-l);
   font-weight: 600;
-  font-size: var(--step-0);
-  margin-bottom: 0.75rem;
 }
-
-.groups dl {
-  display: grid;
-  gap: 0.6rem;
-}
-
-.item dt {
-  font-size: var(--step--1);
-  color: var(--ink-soft);
-}
-
-.item dd {
-  font-family: var(--font-display);
+.battery-volts {
+  margin-left: auto;
   font-weight: 500;
-  font-size: var(--step-1);
-  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
 }
-
-.unit {
-  margin-left: 0.2em;
-  font-family: var(--font-ui);
-  font-size: var(--step--1);
-  color: var(--ink-soft);
-}
-
 .battery meter {
   display: block;
   width: 100%;
-  max-width: 10rem;
-  height: 0.4rem;
-  margin-top: 0.35rem;
+  height: 0.5rem;
+  margin-top: 0.4rem;
+  appearance: none;
+  background: var(--surface-2);
+  border: 0;
+  border-radius: 3px;
 }
-
-.battery--low dd {
-  color: var(--magenta);
+.battery meter::-webkit-meter-bar {
+  background: var(--surface-2);
+  border: 0;
+  border-radius: 3px;
+}
+.battery meter::-webkit-meter-optimum-value {
+  background: var(--ok);
+  border-radius: 3px;
+}
+.battery meter::-webkit-meter-suboptimum-value,
+.battery meter::-webkit-meter-even-less-good-value {
+  background: var(--bad);
+  border-radius: 3px;
+}
+.battery meter::-moz-meter-bar {
+  background: var(--ok);
+}
+.battery--low meter::-moz-meter-bar {
+  background: var(--bad);
+}
+.battery--low .battery-pct {
+  color: var(--bad);
+}
+.battery-warn {
+  margin-top: 0.5rem;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--bad);
 }
 
 /* ---------- Empty state ---------- */
 
 .empty {
-  max-width: 34rem;
-  padding: calc(var(--space) * 3) 0;
+  max-width: 32rem;
+  padding: 3rem 2rem;
 }
-
 .empty h2 {
-  font-family: var(--font-display);
+  font-size: var(--t-l);
   font-weight: 600;
-  font-size: var(--step-2);
   margin-bottom: 0.5rem;
 }
-
+.empty p {
+  color: var(--ink-2);
+}
 .empty code {
   font-size: 0.9em;
-  background: var(--paper-deep);
+  background: var(--surface-2);
   padding: 0.1em 0.35em;
-  border-radius: 3px;
+  border-radius: 4px;
+  color: var(--ink);
 }
 
 /* ---------- Responsive ---------- */
 
-@media (max-width: 760px) {
-  .primary {
-    grid-template-columns: 1fr;
-    justify-items: start;
+@media (max-width: 860px) {
+  .app {
+    height: auto;
   }
-  .primary .attitude {
-    max-width: 16rem;
-  }
-  .groups {
+  .workspace {
     grid-template-columns: 1fr;
   }
-  .groups section,
-  .groups section + section {
-    padding: var(--space) 0;
+  .viewport {
+    height: 60vh;
+  }
+  .rail {
     border-left: 0;
+    border-top: 1px solid var(--line);
   }
-  .groups section + section {
-    border-top: 1px solid var(--contour);
+  .links {
+    margin-left: 0;
+    width: 100%;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .readout,
-  .attitude-world,
-  .roll-pointer {
-    transition: none;
+  * {
+    transition: none !important;
   }
-}
-
-/* Battery meter colors, matched to the palette instead of browser green/yellow */
-.battery meter {
-  appearance: none;
-  background: var(--paper-deep);
-  border: 0;
-  border-radius: 2px;
-}
-.battery meter::-webkit-meter-bar {
-  background: var(--paper-deep);
-  border: 0;
-  border-radius: 2px;
-}
-.battery meter::-webkit-meter-optimum-value {
-  background: var(--terrain);
-}
-.battery meter::-webkit-meter-suboptimum-value,
-.battery meter::-webkit-meter-even-less-good-value {
-  background: var(--magenta);
-}
-.battery meter::-moz-meter-bar {
-  background: var(--terrain);
-}
-.battery--low meter::-moz-meter-bar {
-  background: var(--magenta);
 }

@@ -16,3 +16,15 @@ drone was last seen, not a screen of dashes.
 Light chart-paper palette with navy ink and sectional magenta reserved for
 attention states. Readable in daylight, distinct from typical dark GCS UIs.
 Fonts are self-hosted (Fontsource) so the dashboard works offline in the field.
+
+## 011: 3D flight view with react-three-fiber
+three.js via react-three-fiber keeps the scene declarative and in React. GPS is
+converted to local east/north meters around home (equirectangular approximation,
+accurate to well under a meter at this range). Telemetry arrives at 10 Hz; the
+model glides toward each new pose every render frame, so motion looks smooth
+without faking data. The drone is drawn 5x real size and the UI says so.
+
+## 012: Second design pass (Impeccable, Operate mode)
+Replaced the sectional-chart look with an airfield flight-line world: slate shell,
+cool white surfaces, international orange reserved for the vehicle. Fixed rem
+type scale (product UI), standard controls, no side-stripe alert. See DESIGN.md.
