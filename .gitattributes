@@ -1,0 +1,6 @@
+# Force LF line endings in the repo. Windows Git defaults to CRLF,
+# and a CRLF shell script inside a Linux container fails with
+# confusing "/bin/sh^M: not found" errors. This prevents that on your PC.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
