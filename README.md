@@ -1,2 +1,2 @@
 # DroneView
-An simulated drone telemetry software built with ArduPilot SITL, Python, and a React/TypeScript frontend. 
+Real-time drone telemetry dashboard: ArduPilot SITL → FastAPI WebSockets → React/TypeScript.
