@@ -28,3 +28,12 @@ without faking data. The drone is drawn 5x real size and the UI says so.
 Replaced the sectional-chart look with an airfield flight-line world: slate shell,
 cool white surfaces, international orange reserved for the vehicle. Fixed rem
 type scale (product UI), standard controls, no side-stripe alert. See DESIGN.md.
+
+## 013: Fixes from the first Impeccable critique (P1s)
+- Data age: the browser records when each frame arrived (its own clock, avoiding
+  backend clock skew) and shows "Updated X s ago". No message for 2 s = "Stalled".
+- One alert per failure: server down, vehicle link lost, or stream stalled, each
+  saying which link broke and how old the shown values are.
+- `source` field on every frame ("sitl", "replay", "vehicle"), shown as a header
+  badge so a simulator or replay is never mistaken for a real aircraft.
+- Clear path moved away from the camera controls and made undoable for 5 s.

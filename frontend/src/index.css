@@ -141,10 +141,16 @@ ul {
   color: var(--shell-ink-2);
 }
 .chip--armed {
-  background: var(--orange);
-  border-color: var(--orange);
+  /* Darker orange so white text passes contrast (5.6:1); still reads as the vehicle color */
+  background: var(--orange-ink);
+  border-color: var(--orange-ink);
   color: #fff;
   font-weight: 600;
+}
+
+.chip--source {
+  border-style: dashed; /* dashed = not a real aircraft, at a glance */
+  color: var(--shell-ink);
 }
 
 .links {
@@ -181,6 +187,13 @@ ul {
 }
 .link--bad .dot {
   background: #ff6b6b;
+}
+.link--age {
+  color: var(--shell-ink-2);
+}
+.link--late {
+  color: #f2c069;
+  font-weight: 500;
 }
 
 .alert {
@@ -286,6 +299,46 @@ ul {
 .btn:disabled {
   color: #97a3ac;
   cursor: not-allowed;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+}
+
+.toolbar--end {
+  left: auto;
+  right: 0.75rem;
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 2.5rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.55rem 0.6rem 0.55rem 1rem;
+  background: var(--shell);
+  color: var(--shell-ink);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 14px rgb(27 39 49 / 0.25);
+  font-size: var(--t-xs);
+}
+
+.toast-action {
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: transparent;
+  border: 1px solid var(--shell-ink-2);
+  border-radius: 4px;
+  padding: 0.2rem 0.6rem;
+  cursor: pointer;
+}
+.toast-action:hover {
+  background: rgb(255 255 255 / 0.1);
 }
 
 .viewport-hint {

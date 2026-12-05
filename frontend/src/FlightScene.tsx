@@ -30,8 +30,6 @@ export function FlightScene(props: Props) {
     <Canvas
       camera={{ position: [16, 12, 16], fov: 45, near: 0.1, far: 5000 }}
       dpr={[1, 2]}
-      aria-label="3D view of the drone and its flight path"
-      role="img"
     >
       <color attach="background" args={["#dfe6ea"]} />
       <fog attach="fog" args={["#dfe6ea", 180, 600]} />

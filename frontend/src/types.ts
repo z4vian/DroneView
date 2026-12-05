@@ -4,6 +4,7 @@
 export interface TelemetryFrame {
   connected: boolean; // backend is receiving vehicle heartbeats
   ts: number; // unix seconds when the backend built the frame
+  source: "sitl" | "replay" | "vehicle"; // where the data comes from
 
   mode: string | null;
   armed: boolean | null;

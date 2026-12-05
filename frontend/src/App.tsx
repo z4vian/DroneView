@@ -1,10 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AttitudeIndicator } from "./AttitudeIndicator";
 import { FlightScene, MODEL_SCALE, type CameraMode } from "./FlightScene";
 import { fmt, gpsFixLabel } from "./format";
-import { toLocal } from "./geo";
+import { toLocal, type Vec3 } from "./geo";
 import type { TelemetryFrame } from "./types";
 import { useFlightTrack } from "./useFlightTrack";
+import { useNow } from "./useNow";
 import { useTelemetry, type SocketStatus } from "./useTelemetry";
 
 const SOCKET_WORDS: Record<SocketStatus, string> = {
@@ -19,22 +20,67 @@ const CAMERA_MODES: { id: CameraMode; label: string }[] = [
   { id: "free", label: "Free" },
 ];
 
+const SOURCE_WORDS: Record<TelemetryFrame["source"], { label: string; title: string }> = {
+  sitl: { label: "Simulated (SITL)", title: "Data from the ArduPilot simulator, not a real aircraft" },
+  replay: { label: "Replay", title: "A recorded flight being played back, not live" },
+  vehicle: { label: "Live vehicle", title: "Data from a real aircraft" },
+};
+
 const LOW_BATTERY_PCT = 25;
+const STALL_AFTER_S = 2; // no new message for this long = stream stalled
+const UNDO_MS = 5000;
+
+// "0.4 s", "12 s", "3 min"
+function formatAge(seconds: number): string {
+  if (seconds < 10) return `${seconds.toFixed(1)} s`;
+  if (seconds < 120) return `${Math.round(seconds)} s`;
+  return `${Math.round(seconds / 60)} min`;
+}
 
 export default function App() {
-  const { frame, status } = useTelemetry();
-  const { home, track, clearTrack } = useFlightTrack(frame);
+  const { frame, status, receivedAt } = useTelemetry();
+  const { home, track, clearTrack, restoreTrack } = useFlightTrack(frame);
   const [cameraMode, setCameraMode] = useState<CameraMode>("follow");
   const [resetToken, setResetToken] = useState(0);
+  const now = useNow(500); // ticks so data age keeps counting with no new data
 
-  // Keep the last frame with real vehicle data so a lost link shows
-  // "last known" values instead of a screen of dashes.
+  // Keep the last frame with real vehicle data (and when it arrived) so a lost
+  // link shows "last known" values instead of a screen of dashes.
   const lastGood = useRef<TelemetryFrame | null>(null);
-  if (frame?.connected) lastGood.current = frame;
+  const lastGoodAt = useRef<number | null>(null);
+  if (frame?.connected) {
+    lastGood.current = frame;
+    lastGoodAt.current = receivedAt;
+  }
 
-  const vehicleLost = frame !== null && !frame.connected;
-  const shown = frame?.connected ? frame : lastGood.current;
-  const stale = vehicleLost || status !== "open";
+  // Clamp at 0: the 500 ms clock tick can lag slightly behind a just-arrived frame
+  const ageS = receivedAt === null ? null : Math.max(0, (now - receivedAt) / 1000);
+  const goodAgeS = lastGoodAt.current === null ? null : Math.max(0, (now - lastGoodAt.current) / 1000);
+
+  // Three different failures, each with its own message (one at a time, worst first)
+  const serverDown = status !== "open" && lastGood.current !== null;
+  const vehicleLost = status === "open" && frame !== null && !frame.connected;
+  const stalled = status === "open" && !vehicleLost && ageS !== null && ageS > STALL_AFTER_S;
+
+  const shown = frame?.connected && !stalled ? frame : lastGood.current;
+  const stale = serverDown || vehicleLost || stalled || status !== "open";
+  const source = (frame ?? lastGood.current)?.source ?? null;
+
+  // Undo for "Clear path": keep the cleared points for a few seconds
+  const [undoPoints, setUndoPoints] = useState<Vec3[] | null>(null);
+  const undoTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(undoTimer.current), []);
+  const onClearPath = () => {
+    setUndoPoints(track);
+    clearTrack();
+    window.clearTimeout(undoTimer.current);
+    undoTimer.current = window.setTimeout(() => setUndoPoints(null), UNDO_MS);
+  };
+  const onUndo = () => {
+    if (undoPoints) restoreTrack(undoPoints);
+    setUndoPoints(null);
+    window.clearTimeout(undoTimer.current);
+  };
 
   // Horizontal distance from home, computed client-side from GPS
   let distanceHome: number | null = null;
@@ -42,6 +88,8 @@ export default function App() {
     const { east, north } = toLocal(home, shown.lat, shown.lon);
     distanceHome = Math.hypot(east, north);
   }
+
+  const lastSeen = goodAgeS === null ? "" : ` Values shown are from ${formatAge(goodAgeS)} ago.`;
 
   return (
     <div className="app">
@@ -58,7 +106,13 @@ export default function App() {
           DroneView
         </h1>
 
-        <div className="flight-state" aria-live="polite">
+        {source && (
+          <span className="chip chip--source" title={SOURCE_WORDS[source].title}>
+            {SOURCE_WORDS[source].label}
+          </span>
+        )}
+
+        <div className="flight-state">
           <span className="mode">{shown?.mode ?? "No mode"}</span>
           {shown?.armed != null && (
             <span className={`chip ${shown.armed ? "chip--armed" : ""}`}>
@@ -72,22 +126,29 @@ export default function App() {
             <span className="dot" aria-hidden="true" />
             Server <strong>{SOCKET_WORDS[status]}</strong>
           </li>
-          <li className={`link link--${frame === null ? "idle" : frame.connected ? "ok" : "bad"}`}>
+          <li className={`link link--${frame === null ? "idle" : vehicleLost ? "bad" : stalled ? "warn" : "ok"}`}>
             <span className="dot" aria-hidden="true" />
-            Vehicle <strong>{frame === null ? "Unknown" : frame.connected ? "Linked" : "Lost"}</strong>
+            Vehicle <strong>{frame === null ? "Unknown" : vehicleLost ? "Lost" : stalled ? "Stalled" : "Linked"}</strong>
           </li>
+          {ageS !== null && (
+            <li className={`link link--age ${ageS > STALL_AFTER_S ? "link--late" : ""}`}>
+              Updated {formatAge(ageS)} ago
+            </li>
+          )}
         </ul>
       </header>
 
-      {vehicleLost && (
-        <div className="alert" role="status">
-          <svg viewBox="0 0 20 20" aria-hidden="true">
-            <path d="M10 2 19 18H1Z" />
-            <path d="M10 8v4M10 14.5v.5" className="alert-glyph" />
-          </svg>
-          Vehicle link lost. Showing the last known position while the server reconnects.
-        </div>
-      )}
+      {/* One message per failure, so the operator knows which link broke.
+          role="alert" interrupts screen readers; these are the moments that warrant it. */}
+      {serverDown ? (
+        <Alert>Server connection lost. Reconnecting automatically.{lastSeen}</Alert>
+      ) : vehicleLost ? (
+        <Alert>Vehicle link lost. The server is connected and waiting for the drone.{lastSeen}</Alert>
+      ) : stalled ? (
+        <Alert>
+          No new data for {formatAge(ageS ?? 0)}. The server is connected but the stream has stopped updating.
+        </Alert>
+      ) : null}
 
       <div className="workspace">
         <section className={`viewport ${stale ? "is-stale" : ""}`} aria-label="Flight view">
@@ -95,13 +156,25 @@ export default function App() {
             <Empty status={status} />
           ) : (
             <>
-              <FlightScene
-                frame={shown}
-                home={home}
-                track={track}
-                cameraMode={cameraMode}
-                resetToken={resetToken}
-              />
+              <div
+                className="scene"
+                role="img"
+                aria-label={
+                  shown.alt_rel_m === null
+                    ? "3D view of the drone and its flight path"
+                    : `3D view: drone at ${shown.alt_rel_m.toFixed(0)} meters, ${
+                        distanceHome === null ? "" : `${distanceHome.toFixed(0)} meters from home, `
+                      }flight path of ${track.length} points`
+                }
+              >
+                <FlightScene
+                  frame={shown}
+                  home={home}
+                  track={track}
+                  cameraMode={cameraMode}
+                  resetToken={resetToken}
+                />
+              </div>
 
               <div className="toolbar" role="toolbar" aria-label="Camera">
                 <div className="segmented" role="radiogroup" aria-label="Camera mode">
@@ -120,10 +193,23 @@ export default function App() {
                 <button type="button" className="btn" onClick={() => setResetToken((n) => n + 1)}>
                   Reset view
                 </button>
-                <button type="button" className="btn" onClick={clearTrack} disabled={track.length === 0}>
+              </div>
+
+              {/* Destructive, so it lives apart from the camera controls and can be undone */}
+              <div className="toolbar toolbar--end">
+                <button type="button" className="btn" onClick={onClearPath} disabled={track.length === 0}>
                   Clear path
                 </button>
               </div>
+
+              {undoPoints && (
+                <div className="toast" role="status">
+                  Flight path cleared.
+                  <button type="button" className="toast-action" onClick={onUndo}>
+                    Undo
+                  </button>
+                </div>
+              )}
 
               <p className="viewport-hint">
                 Drag to orbit, scroll to zoom, right-drag to pan. Drone drawn {MODEL_SCALE}× actual size.
@@ -176,6 +262,18 @@ export default function App() {
           </section>
         </aside>
       </div>
+    </div>
+  );
+}
+
+function Alert({ children }: { children: ReactNode }) {
+  return (
+    <div className="alert" role="alert">
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M10 2 19 18H1Z" />
+        <path d="M10 8v4M10 14.5v.5" className="alert-glyph" />
+      </svg>
+      <span>{children}</span>
     </div>
   );
 }

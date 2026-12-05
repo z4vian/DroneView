@@ -1,10 +1,19 @@
+import os
+from typing import Literal
+
 from pydantic import BaseModel 
+
+# Where the data comes from. The UI shows this so a viewer never mistakes a
+# simulator or a recorded replay for a real drone (PRODUCT.md: truth over theater).
+# Set TELEMETRY_SOURCE=replay when serving a recorded flight.
+DATA_SOURCE = os.getenv("TELEMETRY_SOURCE", "sitl")
 
 class TelemetryFrame(BaseModel): 
     """The contract between backend and frontend. Every WebSocket mesage is one of these. All values are convcerted to normal units on the backend, so the frontend doesn't have to deal with MavLink raw integer formats.""" 
 
     connected: bool #is backend receiving heartbeats from vic? 
     ts: float #unix time in seconds when backend builds this frame 
+    source: Literal["sitl", "replay", "vehicle"] = DATA_SOURCE  # type: ignore[assignment]
 
     mode: str | None = None #flight mode 
     armed: bool | None = None 

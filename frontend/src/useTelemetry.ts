@@ -14,6 +14,9 @@ const MAX_BACKOFF_MS = 10_000;
 export function useTelemetry() {
   const [frame, setFrame] = useState<TelemetryFrame | null>(null);
   const [status, setStatus] = useState<SocketStatus>("connecting");
+  // When the last message arrived, by the browser's clock. Used for "data age".
+  // (Not frame.ts: the backend's clock may differ from the browser's.)
+  const [receivedAt, setReceivedAt] = useState<number | null>(null);
 
   useEffect(() => {
     let ws: WebSocket | null = null;
@@ -33,6 +36,7 @@ export function useTelemetry() {
       ws.onmessage = (event) => {
         // Every message is one TelemetryFrame as JSON
         setFrame(JSON.parse(event.data) as TelemetryFrame);
+        setReceivedAt(Date.now());
       };
 
       // Fires on normal close AND on 1006 (backend crashed/restarted).
@@ -58,5 +62,5 @@ export function useTelemetry() {
     };
   }, []);
 
-  return { frame, status };
+  return { frame, status, receivedAt };
 }

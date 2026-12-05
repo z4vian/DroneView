@@ -31,5 +31,7 @@ export function useFlightTrack(frame: TelemetryFrame | null) {
   }, [frame, home]);
 
   const clearTrack = useCallback(() => setTrack([]), []);
-  return { home, track, clearTrack };
+  // Undo support: put back a path that was just cleared, keeping anything flown since
+  const restoreTrack = useCallback((saved: Vec3[]) => setTrack((now) => [...saved, ...now]), []);
+  return { home, track, clearTrack, restoreTrack };
 }
