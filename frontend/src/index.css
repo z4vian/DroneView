@@ -1,0 +1,410 @@
+/*
+  DroneView design tokens.
+  Direction: a VFR sectional chart, not a dark cockpit. Cool chart paper,
+  navy ink, contour-blue rules, and sectional magenta reserved for things
+  that need attention (armed, warnings, the aircraft symbol).
+*/
+:root {
+  --paper: #edf1ef;      /* chart paper */
+  --paper-deep: #e1e8e5; /* inset areas */
+  --ink: #1c2b39;        /* primary text, chart navy */
+  --ink-soft: #566878;   /* labels */
+  --contour: #a9bccb;    /* rules and dividers */
+  --airspace: #2e5e8e;   /* links, healthy-but-neutral */
+  --magenta: #a3216b;    /* attention: armed, low battery, lost link */
+  --terrain: #55753a;    /* healthy */
+  --sky: #cfe0ec;
+  --ground: #c9cda8;
+
+  --font-ui: "Barlow", system-ui, sans-serif;
+  --font-display: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+
+  /* Type scale, ratio ~1.25 */
+  --step--1: 0.8rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.563rem;
+  --step-5: clamp(3.5rem, 9vw, 6.5rem);
+
+  --space: 1.5rem;
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 100%;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+p,
+dl,
+dd,
+ul {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--airspace);
+  outline-offset: 3px;
+}
+
+/* ---------- Layout ---------- */
+
+.shell {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: var(--space) var(--space) calc(var(--space) * 2);
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--contour);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-2);
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Link status ---------- */
+
+.links {
+  display: flex;
+  gap: 1.5rem;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.link strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.link-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--contour);
+}
+
+.link--ok .link-dot {
+  background: var(--terrain);
+}
+.link--warn .link-dot {
+  background: var(--airspace);
+}
+.link--bad .link-dot {
+  background: var(--magenta);
+}
+.link--bad strong {
+  color: var(--magenta);
+}
+
+.alert {
+  margin-top: 1rem;
+  padding: 0.6rem 0.9rem;
+  border-left: 3px solid var(--magenta);
+  background: var(--paper-deep);
+  color: var(--magenta);
+  font-weight: 500;
+}
+
+/* ---------- Primary flight state ---------- */
+
+.readout {
+  transition: opacity 0.3s ease;
+}
+
+.readout.is-stale {
+  opacity: 0.55;
+}
+
+.primary {
+  display: grid;
+  grid-template-columns: minmax(14rem, 22rem) 1fr;
+  gap: calc(var(--space) * 2);
+  align-items: center;
+  padding: calc(var(--space) * 1.5) 0;
+  border-bottom: 1px solid var(--contour);
+}
+
+.mode {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-1);
+  letter-spacing: 0.02em;
+}
+
+.armed {
+  font-family: var(--font-ui);
+  font-weight: 500;
+  font-size: var(--step--1);
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
+.armed--on {
+  color: var(--magenta);
+}
+
+.altitude {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.25rem;
+}
+
+/* The one loud element: altitude, set like a chart's spot elevation */
+.altitude-value {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--step-5);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.altitude-unit {
+  color: var(--ink-soft);
+}
+
+.climb {
+  margin-top: 0.5rem;
+  color: var(--airspace);
+  font-weight: 500;
+}
+
+.attitude-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin-top: 1.25rem;
+}
+
+/* ---------- Attitude indicator ---------- */
+
+.attitude {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.attitude .sky {
+  fill: var(--sky);
+}
+.attitude .ground {
+  fill: var(--ground);
+}
+.attitude .horizon {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.attitude .ladder {
+  stroke: var(--ink);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+.attitude .ladder-label {
+  fill: var(--ink);
+  font: 500 9px var(--font-ui);
+  opacity: 0.7;
+}
+.attitude .bezel {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.attitude .roll-tick {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.attitude .roll-pointer {
+  fill: var(--ink);
+}
+.attitude .aircraft {
+  fill: none;
+  stroke: var(--magenta);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.attitude .aircraft-dot {
+  fill: var(--magenta);
+}
+
+/* Smooth the 10 Hz updates so the horizon glides instead of stepping */
+.attitude-world,
+.roll-pointer {
+  transition: transform 0.1s linear;
+}
+
+/* ---------- Secondary groups ---------- */
+
+.groups {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.groups section {
+  padding: var(--space) var(--space) var(--space) 0;
+}
+
+.groups section + section {
+  padding-left: var(--space);
+  border-left: 1px solid var(--contour);
+}
+
+.groups h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-0);
+  margin-bottom: 0.75rem;
+}
+
+.groups dl {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.item dt {
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+.item dd {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.unit {
+  margin-left: 0.2em;
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+.battery meter {
+  display: block;
+  width: 100%;
+  max-width: 10rem;
+  height: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.battery--low dd {
+  color: var(--magenta);
+}
+
+/* ---------- Empty state ---------- */
+
+.empty {
+  max-width: 34rem;
+  padding: calc(var(--space) * 3) 0;
+}
+
+.empty h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-2);
+  margin-bottom: 0.5rem;
+}
+
+.empty code {
+  font-size: 0.9em;
+  background: var(--paper-deep);
+  padding: 0.1em 0.35em;
+  border-radius: 3px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 760px) {
+  .primary {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+  .primary .attitude {
+    max-width: 16rem;
+  }
+  .groups {
+    grid-template-columns: 1fr;
+  }
+  .groups section,
+  .groups section + section {
+    padding: var(--space) 0;
+    border-left: 0;
+  }
+  .groups section + section {
+    border-top: 1px solid var(--contour);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .readout,
+  .attitude-world,
+  .roll-pointer {
+    transition: none;
+  }
+}
+
+/* Battery meter colors, matched to the palette instead of browser green/yellow */
+.battery meter {
+  appearance: none;
+  background: var(--paper-deep);
+  border: 0;
+  border-radius: 2px;
+}
+.battery meter::-webkit-meter-bar {
+  background: var(--paper-deep);
+  border: 0;
+  border-radius: 2px;
+}
+.battery meter::-webkit-meter-optimum-value {
+  background: var(--terrain);
+}
+.battery meter::-webkit-meter-suboptimum-value,
+.battery meter::-webkit-meter-even-less-good-value {
+  background: var(--magenta);
+}
+.battery meter::-moz-meter-bar {
+  background: var(--terrain);
+}
+.battery--low meter::-moz-meter-bar {
+  background: var(--magenta);
+}
