@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Euler, Group, Quaternion, Vector3 } from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { DroneModel } from "./DroneModel";
+import { Terrain } from "./Terrain";
 import { toLocal, toScene, type LatLon, type Vec3 } from "./geo";
 import type { TelemetryFrame } from "./types";
 
@@ -31,8 +32,8 @@ export function FlightScene(props: Props) {
       camera={{ position: [16, 12, 16], fov: 45, near: 0.1, far: 5000 }}
       dpr={[1, 2]}
     >
-      <color attach="background" args={["#dfe6ea"]} />
-      <fog attach="fog" args={["#dfe6ea", 180, 600]} />
+      <color attach="background" args={["#d6e3ea"]} />
+      <fog attach="fog" args={["#d6e3ea", 160, 520]} />
       <hemisphereLight args={["#ffffff", "#9aa58c", 1.1]} />
       <directionalLight position={[40, 80, 20]} intensity={1.4} />
       <World {...props} />
@@ -143,14 +144,19 @@ function World({ frame, home, track, cameraMode, resetToken }: Props) {
         enableRotate={cameraMode !== "top"}
       />
 
+      <Terrain />
+
+      {/* Faint 1 m / 10 m grid over the flat meadow, for judging distance */}
       <Grid
         infiniteGrid
         cellSize={1}
         sectionSize={10}
-        cellColor="#c3ccd2"
-        sectionColor="#9aa8b2"
-        fadeDistance={350}
-        fadeStrength={1.5}
+        cellColor="#93a37c"
+        sectionColor="#6f8460"
+        cellThickness={0.5}
+        sectionThickness={0.8}
+        fadeDistance={90}
+        fadeStrength={2}
       />
 
       {/* Home pad */}

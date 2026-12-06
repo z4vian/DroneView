@@ -37,3 +37,10 @@ type scale (product UI), standard controls, no side-stripe alert. See DESIGN.md.
 - `source` field on every frame ("sitl", "replay", "vehicle"), shown as a header
   badge so a simulator or replay is never mistaken for a real aircraft.
 - Clear path moved away from the camera controls and made undoable for 5 s.
+
+## 014: Low-poly terrain and forest
+Decorative scenery built procedurally (no downloaded models): a sine-wave
+heightmap made non-indexed for flat-shaded faces, and ~400 pine trees drawn with
+two InstancedMeshes (one draw call each). A seeded random generator places the
+same forest every load. The area within 70 m of home stays flat and tree-free so
+"altitude above home" still matches what you see.
