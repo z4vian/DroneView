@@ -8,6 +8,14 @@ from pydantic import BaseModel
 # Set TELEMETRY_SOURCE=replay when serving a recorded flight.
 DATA_SOURCE = os.getenv("TELEMETRY_SOURCE", "sitl")
 
+class StatusText(BaseModel):
+    """A text message from the autopilot, e.g. "PreArm: Need 3D Fix"."""
+
+    id: int        # increases with every message, so the UI can tell new ones from repeats
+    severity: int  # MAVLink MAV_SEVERITY: 0 emergency ... 4 warning, 6 info, 7 debug
+    text: str
+
+
 class TelemetryFrame(BaseModel): 
     """The contract between backend and frontend. Every WebSocket mesage is one of these. All values are convcerted to normal units on the backend, so the frontend doesn't have to deal with MavLink raw integer formats.""" 
 
@@ -34,4 +42,8 @@ class TelemetryFrame(BaseModel):
     battery_pct: int | None = None 
 
     gps_fix: int | None = None 
-    satellites: int | None = None 
+    satellites: int | None = None
+
+    # Most recent autopilot messages (newest last). Sent in every frame so a client
+    # that connects late, or misses a frame, still sees recent warnings.
+    status_texts: list[StatusText] = []

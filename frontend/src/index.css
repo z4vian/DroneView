@@ -236,7 +236,7 @@ ul {
 }
 
 .viewport.is-stale canvas,
-.rail.is-stale .panel {
+.rail.is-stale .panel:not(.controls) {
   filter: saturate(0.2);
   opacity: 0.7;
 }
@@ -587,4 +587,127 @@ ul {
   * {
     transition: none !important;
   }
+}
+
+/* ---------- Controls ---------- */
+
+.viewport.is-picking canvas {
+  cursor: crosshair;
+}
+
+.btn--primary {
+  background: var(--shell);
+  border-color: var(--shell);
+  color: var(--shell-ink);
+}
+.btn--primary:hover:not(:disabled) {
+  background: #2f4253;
+}
+.btn[aria-pressed="true"] {
+  background: var(--shell);
+  border-color: var(--shell);
+  color: var(--shell-ink);
+}
+.btn--wide {
+  width: 100%;
+  margin-top: 0.6rem;
+}
+
+.control-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.alt-field {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  column-gap: 0.3rem;
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+.alt-field > span:first-child {
+  grid-column: 1 / -1;
+}
+.alt-field input {
+  width: 4.5rem;
+  font: inherit;
+  font-size: var(--t-s);
+  color: var(--ink);
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+.mode-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.control-note {
+  margin-top: 0.45rem;
+  font-size: var(--t-xs);
+  color: var(--ink-2);
+}
+
+.control-result {
+  margin-top: 0.5rem;
+  min-height: 1.2em;
+  font-size: var(--t-xs);
+  font-weight: 500;
+}
+.control-result.is-ok {
+  color: var(--ok);
+}
+.control-result.is-bad {
+  color: var(--bad);
+}
+
+.toast--bad {
+  background: var(--bad);
+}
+
+/* ---------- Vehicle messages ---------- */
+
+.messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 9.5rem;
+  overflow-y: auto;
+  font-size: var(--t-xs);
+  display: grid;
+  gap: 0.3rem;
+}
+.messages li {
+  padding-left: 0.6rem;
+  position: relative;
+}
+.messages li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: var(--line);
+}
+.msg--warning {
+  color: var(--warn);
+}
+.msg--warning::before {
+  background: var(--warn) !important;
+}
+.msg--critical {
+  color: var(--bad);
+  font-weight: 500;
+}
+.msg--critical::before {
+  background: var(--bad) !important;
 }

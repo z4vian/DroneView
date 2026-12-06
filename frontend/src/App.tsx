@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { sendCommand } from "./api";
 import { AttitudeIndicator } from "./AttitudeIndicator";
+import { ControlPanel } from "./ControlPanel";
 import { FlightScene, MODEL_SCALE, type CameraMode } from "./FlightScene";
 import { fmt, gpsFixLabel } from "./format";
-import { toLocal, type Vec3 } from "./geo";
+import { fromLocal, toLocal, toScene, type Vec3 } from "./geo";
+import { MessageLog } from "./MessageLog";
 import type { TelemetryFrame } from "./types";
 import { useFlightTrack } from "./useFlightTrack";
 import { useNow } from "./useNow";
@@ -82,6 +85,48 @@ export default function App() {
     window.clearTimeout(undoTimer.current);
   };
 
+  // ---- Fly to a point ----
+  const linked = status === "open" && !vehicleLost && !stalled && Boolean(frame?.connected);
+  const [picking, setPicking] = useState(false);
+  const [destination, setDestination] = useState<Vec3 | null>(null);
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const noticeTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(noticeTimer.current), []);
+  const showNotice = (ok: boolean, text: string) => {
+    setNotice({ ok, text });
+    window.clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(null), 4000);
+  };
+
+  // Escape cancels picking
+  useEffect(() => {
+    if (!picking) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPicking(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [picking]);
+
+  // Stop picking if the conditions for it go away (left Guided, landed, link lost)
+  const canPick = linked && frame?.mode === "GUIDED" && (frame?.alt_rel_m ?? 0) > 0.5;
+  if (picking && !canPick) setPicking(false);
+  // Drop the destination marker once the drone leaves Guided
+  if (destination && frame?.connected && frame.mode !== "GUIDED") setDestination(null);
+
+  const onPick = async (east: number, north: number) => {
+    if (!home || !frame?.connected) return;
+    setPicking(false);
+    const { lat, lon } = fromLocal(home, east, north);
+    // Keep the current altitude (at least 5 m so it never skims the ground)
+    const alt = Math.max(5, Math.round(frame.alt_rel_m ?? 20));
+    const res = await sendCommand({ action: "goto", lat, lon, altitude_m: alt });
+    if (res.ok) {
+      setDestination(toScene(east, north, alt));
+      showNotice(true, `Flying to a point ${Math.round(Math.hypot(east, north))} m from home at ${alt} m.`);
+    } else {
+      showNotice(false, res.message);
+    }
+  };
+
   // Horizontal distance from home, computed client-side from GPS
   let distanceHome: number | null = null;
   if (home && shown?.lat != null && shown.lon != null) {
@@ -151,7 +196,7 @@ export default function App() {
       ) : null}
 
       <div className="workspace">
-        <section className={`viewport ${stale ? "is-stale" : ""}`} aria-label="Flight view">
+        <section className={`viewport ${stale ? "is-stale" : ""} ${picking ? "is-picking" : ""}`} aria-label="Flight view">
           {shown === null ? (
             <Empty status={status} />
           ) : (
@@ -173,6 +218,9 @@ export default function App() {
                   track={track}
                   cameraMode={cameraMode}
                   resetToken={resetToken}
+                  picking={picking}
+                  onPick={onPick}
+                  destination={destination}
                 />
               </div>
 
@@ -202,6 +250,12 @@ export default function App() {
                 </button>
               </div>
 
+              {notice && !undoPoints && (
+                <div className={`toast ${notice.ok ? "" : "toast--bad"}`} role="status">
+                  {notice.text}
+                </div>
+              )}
+
               {undoPoints && (
                 <div className="toast" role="status">
                   Flight path cleared.
@@ -218,7 +272,9 @@ export default function App() {
           )}
         </section>
 
-        <aside className={`rail ${stale ? "is-stale" : ""}`} aria-label="Telemetry">
+        <aside className={`rail ${stale ? "is-stale" : ""}`} aria-label="Telemetry and controls">
+          <ControlPanel frame={linked ? frame : null} enabled={linked} picking={picking} onPickingChange={setPicking} />
+
           <section className="panel" aria-labelledby="p-flight">
             <h2 id="p-flight">Flight</h2>
             <p className="altitude">
@@ -250,6 +306,8 @@ export default function App() {
             <h2 id="p-power">Power</h2>
             <Battery volts={shown?.battery_v ?? null} pct={shown?.battery_pct ?? null} />
           </section>
+
+          <MessageLog incoming={frame?.status_texts} />
 
           <section className="panel" aria-labelledby="p-gps">
             <h2 id="p-gps">Position</h2>

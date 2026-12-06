@@ -16,6 +16,14 @@ export function toLocal(home: LatLon, lat: number, lon: number) {
   return { east, north };
 }
 
+// Inverse of toLocal: meters east/north of home back to GPS coordinates
+export function fromLocal(home: LatLon, east: number, north: number): LatLon {
+  return {
+    lat: home.lat + north / M_PER_DEG_LAT,
+    lon: home.lon + east / (M_PER_DEG_LAT * Math.cos((home.lat * Math.PI) / 180)),
+  };
+}
+
 // three.js is Y-up. We map east -> +x, up -> +y, north -> -z
 // (so the default camera looking down -z is looking north).
 export type Vec3 = [number, number, number];

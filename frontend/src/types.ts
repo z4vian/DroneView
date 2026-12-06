@@ -1,6 +1,13 @@
 // Mirrors backend/app/models.py TelemetryFrame exactly.
 // If the backend adds or renames a field, update this too.
 // (Later we can generate this from FastAPI's OpenAPI schema so it never drifts.)
+// A text message from the autopilot, e.g. "PreArm: Need 3D Fix"
+export interface StatusText {
+  id: number; // increases with every message; used to spot new ones
+  severity: number; // MAVLink MAV_SEVERITY: 0 emergency ... 4 warning, 6 info
+  text: string;
+}
+
 export interface TelemetryFrame {
   connected: boolean; // backend is receiving vehicle heartbeats
   ts: number; // unix seconds when the backend built the frame
@@ -26,4 +33,6 @@ export interface TelemetryFrame {
 
   gps_fix: number | null; // 3 = 3D fix
   satellites: number | null;
+
+  status_texts: StatusText[]; // most recent autopilot messages, newest last
 }

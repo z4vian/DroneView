@@ -44,3 +44,22 @@ heightmap made non-indexed for flat-shaded faces, and ~400 pine trees drawn with
 two InstancedMeshes (one draw call each). A seeded random generator places the
 same forest every load. The area within 70 m of home stays flat and tree-free so
 "altitude above home" still matches what you see.
+
+## 015: Dashboard controls over a REST endpoint
+`POST /api/commands` (arm, disarm, takeoff, mode, goto). Commands are
+request/response (did the vehicle accept it?), so REST fits better than pushing
+them through the telemetry WebSocket. The handler hands the command to the reader
+thread through a queue and awaits a `concurrent.futures.Future` with
+`asyncio.wrap_future`. Only the reader thread writes to the MAVLink socket, so
+bytes from two threads can never interleave. Each command resolves on its
+COMMAND_ACK (3 s timeout), and refusals carry a plain-language hint.
+
+Only stick-free modes are offered (Guided, Brake, RTL, Land). ArduPilot accepts RC
+overrides only from its primary GCS (`SYSID_MYGCS`, MAVProxy), so modes like
+Circle and Loiter, which read the throttle stick, stay in MAVProxy for now.
+
+Fly-to uses MAV_CMD_DO_REPOSITION as COMMAND_INT (lat/lon as degE7 integers) so
+it gets an ACK, unlike a raw position target. Autopilot STATUSTEXT messages
+(prearm failures and so on) are included in every frame and shown in a log.
+Tested end to end against ArduPilot Copter 4.5 SITL.
+No authentication: local simulator use only.

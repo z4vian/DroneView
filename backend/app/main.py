@@ -4,8 +4,10 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 
 from .broadcaster import Broadcaster
+from .commands import CommandRequest, CommandResult
 from .mavlink_reader import MavlinkReader
 from .models import TelemetryFrame
 
@@ -13,6 +15,12 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 
 # Read from an environment variable so Docker Compose can point it elsewhere later
 MAVLINK_URL = os.getenv("MAVLINK_URL", "tcp:127.0.0.1:5762")
+
+# The dashboard runs on a different port (Vite, 5173), so the browser needs CORS
+# permission to POST commands here. Comma-separated list, overridable by env var.
+ALLOWED_ORIGINS = os.getenv(
+    "ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+).split(",")
 
 broadcaster = Broadcaster()
 
@@ -32,12 +40,19 @@ async def lifespan(app: FastAPI):
 
     reader = MavlinkReader(MAVLINK_URL, publish_threadsafe)
     reader.start()
+    app.state.reader = reader  # so request handlers can reach it
     yield
     # stop() joins the thread (blocking), so run it off the event loop
     await asyncio.to_thread(reader.stop)
 
 
 app = FastAPI(title="DroneView", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 
 
 @app.get("/health")
@@ -59,3 +74,19 @@ async def telemetry_ws(websocket: WebSocket):
         pass  # client closed the tab; normal
     finally:
         broadcaster.unsubscribe(queue)  # always clean up, or we'd leak queues
+
+
+@app.post("/api/commands", response_model=CommandResult)
+async def send_command(req: CommandRequest) -> CommandResult:
+    """Send one command to the vehicle and wait for its answer (COMMAND_ACK).
+
+    The reader thread owns the MAVLink connection, so we hand the command over
+    and await a concurrent.futures.Future it resolves. asyncio.wrap_future lets
+    us await that thread-side Future without blocking the event loop.
+    No authentication: this is meant for a local simulator, not a real aircraft.
+    """
+    fut = app.state.reader.submit(req)
+    try:
+        return await asyncio.wait_for(asyncio.wrap_future(fut), timeout=5)
+    except asyncio.TimeoutError:
+        return CommandResult(ok=False, message="No response from the vehicle.")

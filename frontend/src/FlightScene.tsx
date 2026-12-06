@@ -24,6 +24,9 @@ interface Props {
   track: Vec3[];
   cameraMode: CameraMode;
   resetToken: number; // bump to reset the camera
+  picking?: boolean; // when true, clicking the ground calls onPick
+  onPick?: (east: number, north: number) => void;
+  destination?: Vec3 | null; // where a fly-to command is heading
 }
 
 export function FlightScene(props: Props) {
@@ -41,7 +44,7 @@ export function FlightScene(props: Props) {
   );
 }
 
-function World({ frame, home, track, cameraMode, resetToken }: Props) {
+function World({ frame, home, track, cameraMode, resetToken, picking, onPick, destination }: Props) {
   const drone = useRef<Group>(null);
   const controls = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
@@ -145,6 +148,36 @@ function World({ frame, home, track, cameraMode, resetToken }: Props) {
       />
 
       <Terrain />
+
+      {/* Invisible ground plane that catches clicks for "fly to a point".
+          Height 0 = home altitude, which is what the flying area is built at. */}
+      {picking && (
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[0, 0.05, 0]}
+          onClick={(e) => {
+            // r3f reports how far the pointer moved; ignore drags (orbiting the camera)
+            if (e.delta > 4) return;
+            e.stopPropagation();
+            // scene x = east, scene z = -north
+            onPick?.(e.point.x, -e.point.z);
+          }}
+        >
+          <planeGeometry args={[2000, 2000]} />
+          <meshBasicMaterial visible={false} />
+        </mesh>
+      )}
+
+      {/* Destination marker: a ring on the ground and a line up to the target height */}
+      {destination && (
+        <group position={[destination[0], 0, destination[2]]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
+            <ringGeometry args={[1.4, 1.9, 40]} />
+            <meshBasicMaterial color="#24313d" />
+          </mesh>
+          <Line points={[[0, 0, 0], [0, destination[1], 0]]} color="#24313d" lineWidth={1.5} dashed dashSize={1} gapSize={0.8} />
+        </group>
+      )}
 
       {/* Faint 1 m / 10 m grid over the flat meadow, for judging distance */}
       <Grid
